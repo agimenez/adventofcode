@@ -87,6 +87,20 @@ func solve1(s []string) int {
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	list := map[int]int{}
+
+	for _, l := range s {
+		id := ToInt(l)
+		list[id]++
+
+	}
+
+	ids := slices.Collect(maps.Keys(list))
+	sort.Slice(ids, func(i, j int) bool {
+		return list[ids[i]] < list[ids[j]]
+	})
+
+	res = Reduce(ids[0:3], 1, ReduceMult)
 
 	return res
 }
