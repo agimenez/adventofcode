@@ -1,0 +1,21 @@
+// Package utils holds the helpers shared by the Advent of Code solutions in
+// this repository.
+//
+// It covers the things most puzzles end up needing:
+//
+//   - Debug output controlled by the -debug-level flag (see [Debug] and [Dbg]).
+//   - 2D coordinates with [Point], and character maps with [Grid].
+//   - Inclusive integer intervals with [Range].
+//   - Small integer helpers such as [Mod], [Abs], [GCD] and [LCM].
+//   - Input parsing helpers such as [ToInt], [LinesToIntSlice] and
+//     [CSVToIntSlice].
+//   - A generic [Reduce].
+//   - Iterators over combinations and permutations of a slice
+//     (see [Combinations] and [Permutations]).
+//
+// Coordinates use screen orientation: X grows to the right and Y grows
+// downwards, so the first line of the puzzle input is at Y == 0.
+//
+// Parsing helpers ignore conversion errors and use zero instead. Puzzle
+// input is well formed, so this keeps the calling code short.
+package utils

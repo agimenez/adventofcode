@@ -3,7 +3,7 @@ package utils
 import "iter"
 
 // NOTE: AI generated
-//
+
 // Combinations returns an iterator over all combinations of k elements from slice s.
 // Combinations are generated in lexicographic order.
 // Each yielded slice is a new copy, safe to store or modify.

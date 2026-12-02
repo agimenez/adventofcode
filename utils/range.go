@@ -7,18 +7,23 @@ import (
 	"strings"
 )
 
+// Range is an inclusive interval of integers, such as 3-7.
 type Range struct {
 	min, max int
 }
 
+// Min returns the first value in r.
 func (r Range) Min() int {
 	return r.min
 }
 
+// Max returns the last value in r.
 func (r Range) Max() int {
 	return r.max
 }
 
+// NewRange parses a range written as "min-max", such as "3-7".
+// It does not support negative numbers, and it panics if in has no "-".
 func NewRange(in string) Range {
 	var r Range
 
@@ -29,24 +34,31 @@ func NewRange(in string) Range {
 	return r
 }
 
+// String formats r as "min-max".
 func (r Range) String() string {
 	return fmt.Sprintf("%d-%d", r.min, r.max)
 }
 
+// Contains reports whether r2 is fully inside r.
 func (r Range) Contains(r2 Range) bool {
 	return r.min <= r2.min && r.max >= r2.max
 }
 
+// Overlaps reports whether r2 starts inside r.
+// It is not symmetric: it expects r to start at or before r2, as in a sorted
+// list of ranges.
 func (r Range) Overlaps(r2 Range) bool {
 	return r.min <= r2.min && r.max >= r2.min
 }
 
-// Returns true if r does not overlap but comes after r2
-// e.g. 10-15 and 16-25
+// IsContiguousTo reports whether r starts right after r2 ends, with no gap
+// and no overlap. For example, 16-25 is contiguous to 10-15.
 func (r Range) IsContiguousTo(r2 Range) bool {
 	return r.min == r2.max+1
 }
 
+// Merge returns the smallest range that holds both r and r2.
+// If there is a gap between them, the result includes the gap.
 func (r Range) Merge(r2 Range) Range {
 	return Range{
 		min: Min(r.min, r2.min),
@@ -54,9 +66,11 @@ func (r Range) Merge(r2 Range) Range {
 	}
 }
 
-// MergeContiguous merges r2 into r1 if they overlap or are contiguous.
-// If they don't overlap nor are contiguous, r is returned unchanged and a false boolean is returned
-// If they overlap or contiguous, the returned value is the merged range and true
+// MergeContiguous merges r2 into r if they overlap or if r2 starts right
+// after r ends. It then returns the merged range and true. Otherwise it
+// returns r unchanged and false.
+//
+// Like [Range.Overlaps], it expects r to start at or before r2.
 func (r Range) MergeContiguous(r2 Range) (Range, bool) {
 	if r.Overlaps(r2) || r2.IsContiguousTo(r) {
 		return r.Merge(r2), true
@@ -65,6 +79,7 @@ func (r Range) MergeContiguous(r2 Range) (Range, bool) {
 	return r, false
 }
 
+// ContainsInt reports whether v is in r.
 func (r Range) ContainsInt(v int) bool {
 	if r.min <= v && v <= r.max {
 		return true
@@ -73,14 +88,17 @@ func (r Range) ContainsInt(v int) bool {
 	return false
 }
 
+// Cmp compares r and r2 by their first value. Use it with slices.SortFunc.
 func (r Range) Cmp(r2 Range) int {
 	return cmp.Compare(r.min, r2.min)
 }
 
+// NumValues returns how many integers r holds.
 func (r Range) NumValues() int {
 	return r.max - r.min + 1
 }
 
+// ToSlice returns all the integers in r, in increasing order.
 func (r Range) ToSlice() []int {
 
 	result := make([]int, r.max-r.min+1)
