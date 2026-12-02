@@ -21,3 +21,22 @@ func TestMain(t *testing.T) {
 	}
 
 }
+
+func TestMain2(t *testing.T) {
+	tests := []struct {
+		in  string
+		out int
+	}{
+		{"vrvbvg", 33},
+		{"groovyyoyo", 55},
+		{"roygbvroygbvroygbv", 103},
+	}
+
+	for _, tt := range tests {
+		l := solve2([]string{tt.in})
+		if l != tt.out {
+			t.Errorf("Test (%v): got %v, expected %v", tt.in, l, tt.out)
+		}
+	}
+
+}

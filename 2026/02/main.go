@@ -8,7 +8,6 @@ import (
 	"os"
 	"strings"
 	"time"
-
 	// . "github.com/agimenez/adventofcode/utils"
 )
 
@@ -67,7 +66,7 @@ func runProgram(s string) int {
 
 	for _, c := range s {
 		init := strings.IndexRune(pattern, cur)
-		dist := strings.IndexRune(pattern[init+1:], c)+1
+		dist := strings.IndexRune(pattern[init+1:], c) + 1
 		dbg("Dist %c -> %c: %v", cur, c, dist)
 		if mem[cur] == nil {
 			mem[cur] = make(map[rune]int)
@@ -94,7 +93,37 @@ func solve1(s []string) int {
 
 func solve2(s []string) int {
 	res := 0
-	dbg("========== PART 2 ===========")
+
+	// We want to maximize distances, and it boils down to arrange the program from 'r' into the
+	// counts of the entries with maximum distance
+	// Starting always with 'r', then look for all the 'r', and multiply that count by 6 (distance
+	// between a letter and itself)
+	// Then, the next maximum distance comes from 'v' (5). So we should arrange all the 'v' after
+	// all the 'r'. The cost from r to v would be 5, but then all Vs would be * 6 again, and so
+	// forth.
+	// So the maximum distance to arrange the groups are r -> v -> g -> y -> o
+	m := map[rune]int{}
+	for _, c := range s[0] {
+		m[c]++
+	}
+
+	dbg("Original: %q", s[0])
+	var b strings.Builder
+	for _, c := range "rvbgyo" {
+		b.WriteString(strings.Repeat(string(c), m[c]))
+	}
+	dbg("Arranged: %q", b.String())
+
+	res += m['r'] * 6
+	subtract := 0
+	for _, c := range "vbgyo" {
+		if v, ok := m[c]; ok {
+			res += 5 - subtract + 6*(v-1)
+			subtract = 0
+		} else {
+			subtract++
+		}
+	}
 
 	return res
 }
