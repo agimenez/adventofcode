@@ -111,5 +111,56 @@ func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
 
+	g := NewGridFromStr(s)
+	for y := 0; y < g.Height(); y++ {
+		for x := 0; x < g.Width(); x++ {
+			p := Point{Y: y, X: x}
+			if g.GetRune(p) != '#' {
+				continue
+			}
+			res += numSquaresAll(g, p)
+		}
+	}
+
+	return res
+}
+
+// This is mostly duplicated from numSquares(), but I want to try a different approach for part 2
+func numSquaresAll(g Grid, p Point) int {
+	res := 0
+
+	// Find the candidates on > x, and > y. If one is found, get the rotated vectors to find the
+	// runes of the square. If any of them are not '#', then it's not a square
+	for y := p.Y; y < g.Height(); y++ {
+		for x := p.X + 1; x < g.Width(); x++ {
+			cur := Point{Y: y, X: x}
+			if g.GetRune(cur) != '#' {
+				continue
+			}
+
+			vector := cur.Sub(p)
+			dbg("Starting search from %v (%c)", p, g.GetRune(p))
+			dbg(" > Found candidate: %v, vector: %v", cur, vector)
+
+			// Now we have a direction vector from p to cur. Rotate 90 CW and sum the resulting
+			// vector to check if there's another tree
+			vector = vector.Rotate90CW()
+			cur = cur.Sum(vector)
+			if g.GetRune(cur) != '#' {
+				continue
+			}
+
+			// We have 3 trees. Do the same and check the last one
+			vector = vector.Rotate90CW()
+			cur = cur.Sum(vector)
+			if g.GetRune(cur) != '#' {
+				continue
+			}
+
+			// If we got here, then we got a square
+			res++
+		}
+	}
+
 	return res
 }
