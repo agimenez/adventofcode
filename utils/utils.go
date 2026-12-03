@@ -3,6 +3,7 @@ package utils
 import (
 	"flag"
 	"fmt"
+	"io"
 	"iter"
 	"log"
 	"strconv"
@@ -21,6 +22,31 @@ func Dbg(level int, fmt string, v ...interface{}) {
 	if Debug >= level {
 		log.Printf(fmt+"\n", v...)
 	}
+}
+
+// ParseInput reads all of r and returns its lines, without the newlines.
+// A final newline does not produce an empty last line, so the result is the
+// same whether or not the input ends with one.
+//
+// Use os.Stdin for the puzzle input, and strings.NewReader for a literal in
+// tests:
+//
+//	lines := ParseInput(os.Stdin)
+//	lines := ParseInput(strings.NewReader("1\n2\n3\n"))
+//
+// It panics if r returns an error.
+func ParseInput(r io.Reader) []string {
+	p, err := io.ReadAll(r)
+	if err != nil {
+		panic(fmt.Sprintf("could not read input: %v", err))
+	}
+
+	s := strings.TrimSuffix(string(p), "\n")
+	if s == "" {
+		return []string{}
+	}
+
+	return strings.Split(s, "\n")
 }
 
 // Point is a position or a direction on a 2D grid.

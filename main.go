@@ -3,10 +3,8 @@ package main
 import (
 	"flag"
 	"fmt"
-	"io"
 	"log"
 	"os"
-	"strings"
 	"time"
 
 	. "github.com/agimenez/adventofcode/utils"
@@ -29,12 +27,7 @@ func init() {
 func main() {
 	flag.Parse()
 
-	p, err := io.ReadAll(os.Stdin)
-	if err != nil {
-		panic("could not read input")
-	}
-	lines := strings.Split(string(p), "\n")
-	lines = lines[:len(lines)-1]
+	lines := ParseInput(os.Stdin)
 	//dbg("lines: %#v", lines)
 
 	part1, part2, dur1, dur2 := solve(lines)
