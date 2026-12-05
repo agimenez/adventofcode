@@ -14,7 +14,7 @@ var (
 	debug bool
 )
 
-func dbg(f string, v ...interface{}) {
+func dbg(f string, v ...any) {
 	if debug {
 		fmt.Printf(f+"\n", v...)
 	}
