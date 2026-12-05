@@ -36,7 +36,7 @@ func TestPart1(t *testing.T) {
 
 func TestPart2(t *testing.T) {
 	runTests(t, solve2, []testCase{
-		{`test`, 0},
+		{`[9] [*9] [/2] [1->9] [oct] [bksp]`, 35332647},
 	})
 }
 

@@ -83,6 +83,31 @@ func solve1(s []string) int {
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	m := NewMicrowave(s[0])
+	// I knew the permutations complexity would bite me for part 2... back to good old BFS
+	seen := NewSet[int]()
+	queue := []int{0}
+	seen.Add(0)
+
+	var cur int
+	for len(queue) > 0 {
+		cur, queue = queue[0], queue[1:]
+
+		for _, button := range m.ops {
+			next := button.exec(cur)
+
+			if next/10000 > 0 {
+				continue
+			}
+
+			if !seen.Contains(next) {
+				seen.Add(next)
+				res += next
+
+				queue = append(queue, next)
+			}
+		}
+	}
 
 	return res
 }
