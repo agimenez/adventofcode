@@ -146,6 +146,12 @@ func (p Point) Rotate90CCW() Point {
 	return Point{p.Y, -p.X}
 }
 
+// TurnRight is Rotate90CW: for a direction, it turns right.
+func (p Point) TurnRight() Point { return p.Rotate90CW() }
+
+// TurnLeft is Rotate90CCW: for a direction, it turns left.
+func (p Point) TurnLeft() Point { return p.Rotate90CCW() }
+
 // Adjacent returns an iterator over the neighbours of p, in the order up,
 // right, down, left. If diagonals is true, it then yields the four diagonal
 // neighbours: up-right, down-right, down-left, up-left.
