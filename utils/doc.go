@@ -12,6 +12,14 @@
 //   - A generic [Reduce].
 //   - Iterators over combinations and permutations of a slice
 //     (see [Combinations] and [Permutations]).
+//   - Iterators that can pick the same element more than once:
+//     [CombinationsWithRepetition] when order does not matter, and
+//     [PermutationsWithRepetition] when it does.
+//
+// These four iterators each have a Count function that returns how many
+// slices it yields, and a Collect function that returns them all in one
+// slice, for example [CountPermutationsWithRepetition] and
+// [CollectPermutationsWithRepetition].
 //
 // Coordinates use screen orientation: X grows to the right and Y grows
 // downwards, so the first line of the puzzle input is at Y == 0.

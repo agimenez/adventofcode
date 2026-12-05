@@ -174,3 +174,107 @@ func BenchmarkPermutationsInPlace(b *testing.B) {
 		}
 	}
 }
+
+func TestPermutationsWithRepetition(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []int
+		k    int
+		want [][]int
+	}{
+		{"k=0", []int{1, 2}, 0, [][]int{{}}},
+		{"empty k=0", []int{}, 0, [][]int{{}}},
+		{"empty k=1", []int{}, 1, nil},
+		{"negative k", []int{1}, -1, nil},
+		{"single k=3", []int{1}, 3, [][]int{{1, 1, 1}}},
+		{"two k=1", []int{1, 2}, 1, [][]int{{1}, {2}}},
+		{"two k=2", []int{1, 2}, 2, [][]int{{1, 1}, {1, 2}, {2, 1}, {2, 2}}},
+		{"two k=3", []int{1, 2}, 3, [][]int{
+			{1, 1, 1}, {1, 1, 2}, {1, 2, 1}, {1, 2, 2},
+			{2, 1, 1}, {2, 1, 2}, {2, 2, 1}, {2, 2, 2},
+		}},
+		{"three k=2", []int{1, 2, 3}, 2, [][]int{
+			{1, 1}, {1, 2}, {1, 3},
+			{2, 1}, {2, 2}, {2, 3},
+			{3, 1}, {3, 2}, {3, 3},
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got [][]int
+			for seq := range PermutationsWithRepetition(tt.in, tt.k) {
+				got = append(got, seq)
+			}
+			if !slices.EqualFunc(got, tt.want, slices.Equal) {
+				t.Errorf("PermutationsWithRepetition(%v, %d) = %v, want %v", tt.in, tt.k, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPermutationsWithRepetitionCount(t *testing.T) {
+	tests := []struct {
+		n, k, want int
+	}{
+		{0, 0, 1},
+		{0, 2, 0},
+		{3, -1, 0},
+		{1, 5, 1},
+		{2, 3, 8},
+		{3, 2, 9},
+		{4, 3, 64},
+		{3, 5, 243}, // k larger than n
+	}
+
+	for _, tt := range tests {
+		if got := CountPermutationsWithRepetition(tt.n, tt.k); got != tt.want {
+			t.Errorf("CountPermutationsWithRepetition(%d, %d) = %d, want %d", tt.n, tt.k, got, tt.want)
+		}
+
+		// The iterator must yield as many sequences as the count says.
+		s := make([]int, tt.n)
+		got := 0
+		for range PermutationsWithRepetition(s, tt.k) {
+			got++
+		}
+		if got != tt.want {
+			t.Errorf("PermutationsWithRepetition(n=%d, k=%d) yielded %d, want %d", tt.n, tt.k, got, tt.want)
+		}
+	}
+}
+
+func TestPermutationsWithRepetitionCopies(t *testing.T) {
+	var got [][]int
+	for seq := range PermutationsWithRepetition([]int{1, 2}, 2) {
+		got = append(got, seq)
+	}
+	got[0][0] = 99
+	if got[1][0] == 99 {
+		t.Error("yielded slices share memory")
+	}
+}
+
+func TestPermutationsWithRepetitionEarlyExit(t *testing.T) {
+	count := 0
+	for range PermutationsWithRepetition([]int{1, 2, 3}, 3) {
+		count++
+		if count == 2 {
+			break
+		}
+	}
+	if count != 2 {
+		t.Errorf("got %d sequences before break, want 2", count)
+	}
+}
+
+func TestCollectPermutationsWithRepetition(t *testing.T) {
+	got := CollectPermutationsWithRepetition([]int{1, 2}, 2)
+	want := [][]int{{1, 1}, {1, 2}, {2, 1}, {2, 2}}
+	if !slices.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if cap(got) != len(want) {
+		t.Errorf("cap = %d, want %d", cap(got), len(want))
+	}
+}

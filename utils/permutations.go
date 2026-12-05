@@ -134,3 +134,79 @@ func CollectPermutations[T any](s []T) [][]T {
 	}
 	return result
 }
+
+// PermutationsWithRepetition returns an iterator over all sequences of k
+// elements from s, where each element can be picked more than once and order
+// matters (the Cartesian power of s). For s = [a b] and k = 2 it yields
+// [a a], [a b], [b a] and [b b].
+//
+// Sequences are generated in lexicographic order of their indices in s.
+// Each yielded slice is a new copy, safe to store or modify.
+//
+// k can be larger than len(s).
+// If k < 0, or s is empty and k > 0, no sequences are yielded.
+// If k == 0, yields one empty slice.
+func PermutationsWithRepetition[T any](s []T, k int) iter.Seq[[]T] {
+	return func(yield func([]T) bool) {
+		n := len(s)
+
+		if k < 0 || (n == 0 && k > 0) {
+			return
+		}
+		if k == 0 {
+			yield([]T{})
+			return
+		}
+
+		// The indices count in base n, like an odometer.
+		indices := make([]int, k)
+
+		for {
+			seq := make([]T, k)
+			for i, idx := range indices {
+				seq[i] = s[idx]
+			}
+			if !yield(seq) {
+				return
+			}
+
+			// Increment the rightmost index, and carry to the left when it
+			// wraps around.
+			i := k - 1
+			for i >= 0 && indices[i] == n-1 {
+				indices[i] = 0
+				i--
+			}
+			if i < 0 {
+				return
+			}
+			indices[i]++
+		}
+	}
+}
+
+// CountPermutationsWithRepetition returns the number of sequences that
+// [PermutationsWithRepetition] yields: n^k.
+// Returns 0 for invalid inputs (k < 0, or n == 0 and k > 0).
+// The result overflows for large n and k.
+func CountPermutationsWithRepetition(n, k int) int {
+	if k < 0 || n < 0 || (n == 0 && k > 0) {
+		return 0
+	}
+
+	result := 1
+	for range k {
+		result *= n
+	}
+	return result
+}
+
+// CollectPermutationsWithRepetition collects all sequences from
+// [PermutationsWithRepetition] into a slice.
+func CollectPermutationsWithRepetition[T any](s []T, k int) [][]T {
+	result := make([][]T, 0, CountPermutationsWithRepetition(len(s), k))
+	for seq := range PermutationsWithRepetition(s, k) {
+		result = append(result, seq)
+	}
+	return result
+}
