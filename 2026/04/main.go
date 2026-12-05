@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	. "github.com/agimenez/adventofcode/utils"
@@ -107,6 +108,7 @@ func candidateFits(candidate string, barcode string) bool {
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	res = shortestSequence(strings.Join(s, ""))
 
 	return res
 }
