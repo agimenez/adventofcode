@@ -34,7 +34,6 @@ fi
 mkdir -p ${dir}
 test -f ${dir}/main.go || cp main.go ${dir}
 test -f ${dir}/main_test.go || cp main_test.go ${dir}
-test -f ${dir}/Justfile || cp Justfile ${dir}
 cd ${dir}
 
 curl https://adventofcode.com/${year}/day/${day}/input \
