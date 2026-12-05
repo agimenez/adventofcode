@@ -166,6 +166,15 @@ func str2grid(s string) Grid {
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	rules := processInput(s)
+	g := str2grid(".#./..#/###")
+	g = enhance(g, rules, 18)
+	dbg("Out:\n%v", g)
+	g.MapFunc(func(r rune) {
+		if r == '#' {
+			res++
+		}
+	})
 
 	return res
 }
