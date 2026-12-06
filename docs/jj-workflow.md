@@ -50,6 +50,42 @@ jj new 2018 && ./newday.sh 2018/05 && jj bookmark advance
 jj new 2018
 ```
 
+## Current year
+
+The current year has no bookmark. Its days go on `master`.
+
+Start today's puzzle (with no argument, `newday.sh` uses today's date):
+
+```bash
+jj new master && ./newday.sh
+```
+
+Work and do part 2 as in "New day, same year", without `jj bookmark advance`.
+When the day is done, move `master` to it and push:
+
+```bash
+jj squash && jj bookmark advance && jj git push
+```
+
+`master` is the only bookmark under the current year's changes, so
+`jj bookmark advance` moves `master`.
+
+## Bring a year up to date with master
+
+A year needs this only when it uses a shared file that changed on `master`
+(utils, Justfile, templates, `newday.sh`). Rebase the year when you switch to
+it, so a conflict shows up in the year you are about to work on:
+
+```bash
+jj rebase -b 2018 -o master && jj new 2018
+```
+
+All years at once:
+
+```bash
+jj rebase -b 'bookmarks(glob:"20??")' -o master
+```
+
 ## Other tasks
 
 - See all years: `jj log -r 'master::'`.
