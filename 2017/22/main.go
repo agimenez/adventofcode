@@ -81,6 +81,32 @@ func solve1(s []string) int {
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	g := NewGridFromStr(s)
+	dir := P0.Up()
+	cur := NewPoint(g.Width()/2, g.Height()/2)
+	for burst := 0; burst < 10_000_000; burst++ {
+		node := g.GetRune(cur)
+		var ch rune
+		switch node {
+		case '#': // infected -> flagged (turn right)
+			dir = dir.TurnRight()
+			ch = 'x'
+		case 'x': // flagged -> clean (reverse)
+			dir = dir.Neg()
+			ch = '.'
+		case 'o': // weakened -> infected (do not turn)
+			ch = '#'
+			res++
+		case '.': // clean -> weakened (turn left)
+			fallthrough
+		default:
+			dir = dir.TurnLeft()
+			ch = 'o'
+
+		}
+		g.SetRune(cur, ch)
+		cur = cur.Sum(dir)
+	}
 
 	return res
 }
