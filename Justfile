@@ -24,7 +24,7 @@ test *args:
 	go test "$@"
 
 submit part answer:
-	go run {{justfile_directory()}}/submit.go {{part}} {{answer}}
+	go run {{source_directory()}}/submit.go {{part}} {{answer}}
 
 s part answer: (submit part answer)
 s1 answer: (submit "1" answer)

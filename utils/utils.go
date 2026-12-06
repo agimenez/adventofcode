@@ -152,6 +152,37 @@ func (p Point) TurnRight() Point { return p.Rotate90CW() }
 // TurnLeft is Rotate90CCW: for a direction, it turns left.
 func (p Point) TurnLeft() Point { return p.Rotate90CCW() }
 
+// Transpose swaps X and Y. As seen on screen, it mirrors p across the diagonal
+// that goes from the top-left to the bottom-right. Combined with the rotations,
+// it gives the mirrored orientations of a grid.
+func (p Point) Transpose() Point {
+	return Point{p.Y, p.X}
+}
+
+// Orientations holds the 8 ways to turn or mirror a square grid around the
+// origin, without changing distances between points. To turn or mirror a whole
+// grid, apply the same function to each of its points. The first 4 are
+// rotations; the last 4 are mirror images. As seen on screen (y grows down):
+//
+//	0 ( x,  y) identity
+//	1 (-y,  x) rotate 90° clockwise
+//	2 (-x, -y) rotate 180°
+//	3 ( y, -x) rotate 90° counter-clockwise
+//	4 ( y,  x) mirror across the \ diagonal
+//	5 (-x,  y) mirror left-right
+//	6 (-y, -x) mirror across the / diagonal
+//	7 ( x, -y) mirror top-bottom
+var Orientations = [8]func(Point) Point{
+	func(p Point) Point { return p },
+	Point.Rotate90CW,
+	Point.Neg,
+	Point.Rotate90CCW,
+	Point.Transpose,
+	func(p Point) Point { return Point{-p.X, p.Y} },
+	func(p Point) Point { return Point{-p.Y, -p.X} },
+	func(p Point) Point { return Point{p.X, -p.Y} },
+}
+
 // Adjacent returns an iterator over the neighbours of p, in the order up,
 // right, down, left. If diagonals is true, it then yields the four diagonal
 // neighbours: up-right, down-right, down-left, up-left.

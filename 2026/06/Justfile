@@ -1,0 +1,11 @@
+# Uses the shared recipes, but the test.txt ones pass -test-anchors, because
+# the example places lights 1, 2 and 3 at different coordinates.
+set allow-duplicate-recipes
+
+import '../../Justfile'
+
+d name="test.txt":
+	go run main.go -debug -test-anchors < {{name}}
+
+t *args:
+	go run main.go -test-anchors {{args}} < test.txt

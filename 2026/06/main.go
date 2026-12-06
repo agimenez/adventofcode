@@ -13,7 +13,8 @@ import (
 )
 
 var (
-	debug bool
+	debug    bool
+	testmode bool
 )
 
 func dbg(f string, v ...any) {
@@ -24,6 +25,7 @@ func dbg(f string, v ...any) {
 
 func init() {
 	flag.BoolVar(&debug, "debug", false, "enable debug")
+	flag.BoolVar(&testmode, "test-anchors", false, "Use test anchors")
 }
 
 func main() {
@@ -159,5 +161,130 @@ func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
 
+	// I can't even think of the solution for this one on my own, so resorted to Reddit.
+	// This seems to be https://en.wikipedia.org/wiki/Trilateration
+	// https://www.reddit.com/r/adventofcode/comments/1ye7rmb/2026_day_6_untangling_visualization/
+	// https://www.reddit.com/r/adventofcode/s/fBJGg7r7FK
+	//
+	// So the idea is to anchor 2 adjacent corners, and set them at coordinates (0,0), and (W,0)
+	// (where W is the width of the grid).
+	//
+	// Then for each node, get its coordinates by trilaterating with the distances from those known
+	// corners. This gives us a base position, and then find positions for the anchor nodes. Then
+	// find the transformations that make them translate to those required positions.
+	g := Graph{}
+	for _, l := range s {
+		ids := strings.Split(l, "-")
+		for conn := range strings.SplitSeq(ids[1], ",") {
+			g.AddEdge(ids[0], conn)
+		}
+	}
+
+	var corner1 string
+	for corner1 = range g {
+		if len(g[corner1]) == 2 {
+			break
+		}
+	}
+
+	// Get the distances to all other nodes
+	dists1, maxDist := g.BFS(corner1)
+	W := maxDist / 2
+
+	// Get the adjacent corner and distances from it
+	var corner2 string
+	for k, v := range dists1 {
+		if v == W && len(g[k]) == 2 {
+			corner2 = k
+			break
+		}
+	}
+	dists2, _ := g.BFS(corner2)
+	for node, dist := range dists1 {
+		dbg("Node %q: dist(%q,%q) = %v,%v", node, corner1, corner2, dist, dists2[node])
+	}
+
+	var anchors map[string]Point
+	var query string
+	if testmode {
+		anchors = map[string]Point{
+			"1": NewPoint(11, 20),
+			"2": NewPoint(10, 22),
+			"3": NewPoint(12, 20),
+		}
+		query = "7"
+	} else {
+		anchors = map[string]Point{
+			"1": NewPoint(47, 30),
+			"2": NewPoint(29, 59),
+			"3": NewPoint(56, 35),
+		}
+		query = "2026"
+	}
+
+	// Now find the base coordinates of each node using the formulas to get the distances:
+	// d1 = (x - 0) + (y - 0) => d1 = x + y
+	// d2 = (W - x) + (y - 0) => d2 = W - x + y
+	// Solving the system of equations we have:
+	// x = (d1 - d2 + W) / 2
+	// y = (d1 + d2 - W) / 2
+	coords := map[string]Point{}
+	for _, node := range []string{"1", "2", "3", query} {
+		x := (dists1[node] - dists2[node] + W) / 2
+		y := (dists1[node] + dists2[node] - W) / 2
+		dbg("Found node %q at (%v,%v)", node, x, y)
+		coords[node] = NewPoint(x, y)
+	}
+
+	// To find the transformations, find the "difference vectors" between the sets of anchors and
+	// the current coordinates. Those vectors will need some transformation to go from the vectors
+	// in my coordinates to the anchors'. That transformation operations will need to be applied to
+	// the "query" node.
+	diffs := []Point{}
+	diffTargets := []Point{}
+	for _, pair := range [][2]string{{"2", "1"}, {"3", "1"}} {
+		node1 := coords[pair[0]]
+		node2 := coords[pair[1]]
+		diffs = append(diffs, node1.Sub(node2))
+		dbg("OUR: -> %v | %v: %v", node1, node2, node1.Sub(node2))
+
+		node1 = anchors[pair[0]]
+		node2 = anchors[pair[1]]
+		diffTargets = append(diffTargets, node1.Sub(node2))
+		dbg("ANC: -> %v | %v: %v", node1, node2, node1.Sub(node2))
+	}
+
+	dbg("Diffs: %v", diffs)
+	dbg("Diff2: %v", diffTargets)
+
+	dbg("Current %q: %v", query, coords[query])
+
+	// Now find the transformation (the change needed to get both "diffs" to be the same as
+	// "diffTargets"
+	var transformFunc func(p Point) Point
+	for _, t := range Orientations {
+		found := true
+		for diffNum := range diffs {
+			cur := diffs[diffNum]
+			target := diffTargets[diffNum]
+			res := t(cur)
+			if res != target {
+				found = false
+				break
+			}
+		}
+
+		if found {
+			transformFunc = t
+			break
+		}
+	}
+
+	// Choose one known anchor and calculate the offset to transform our query
+	target := transformFunc(coords["1"])
+	offset := anchors["1"].Sub(target)
+	fmt.Printf("Part2: %v\n", transformFunc(coords[query]).Sum(offset))
+
 	return res
+
 }
