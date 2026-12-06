@@ -1,7 +1,9 @@
 package utils
 
-import "iter"
-import "maps"
+import (
+	"iter"
+	"maps"
+)
 
 type Set[T comparable] map[T]struct{}
 
@@ -53,6 +55,19 @@ func (s Set[T]) Difference(other Set[T]) Set[T] {
 	}
 
 	return diff
+}
+
+// Intersect returns the intersection between both sets.
+func (s Set[T]) Intersect(other Set[T]) Set[T] {
+	res := Set[T]{}
+
+	for v := range s {
+		if other.Contains(v) {
+			res.Add(v)
+		}
+	}
+
+	return res
 }
 
 // Returns an iterator with all the elements
