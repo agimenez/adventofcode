@@ -24,7 +24,7 @@ While you work:
 jj squash
 ```
 
-Part 2:
+When part 1 is done, start part 2:
 
 ```bash
 jj squash && jj commit -m "2017-22: p2" && jj bookmark advance
