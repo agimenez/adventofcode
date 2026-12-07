@@ -16,6 +16,10 @@ var (
 	Debug int
 )
 
+func init() {
+	flag.IntVar(&Debug, "debug-level", 0, "debug level")
+}
+
 // Dbg logs a message with [log.Printf] when [Debug] is at least level.
 // It adds a newline at the end of the message.
 func Dbg(level int, fmt string, v ...interface{}) {
@@ -64,6 +68,12 @@ func NewPoint(x, y int) Point {
 		X: x,
 		Y: y,
 	}
+}
+
+// NewPointFromStr returns the point from string coordinates (literal "x,y").
+func NewPointFromStr(c string) Point {
+	p := strings.Split(c, ",")
+	return NewPoint(ToInt(p[0]), ToInt(p[1]))
 }
 
 // Min returns the point with the smallest X and the smallest Y of p and p2.
@@ -127,6 +137,14 @@ func (p Point) Neg() Point {
 // Sub returns p - p2.
 func (p Point) Sub(p2 Point) Point {
 	return p.Sum(p2.Neg())
+}
+
+// Div divides a vector by a scalar.
+func (p Point) Div(s int) Point {
+	p.X /= s
+	p.Y /= s
+
+	return p
 }
 
 // ManhattanDistance returns |p.X - p2.X| + |p.Y - p2.Y|.
@@ -223,10 +241,6 @@ func GetChInPoint(s []string, p Point) (byte, bool) {
 	}
 
 	return s[p.Y][p.X], true
-}
-
-func init() {
-	flag.IntVar(&Debug, "debug-level", 0, "debug level")
 }
 
 // Mod returns a modulo b. Unlike the % operator, the result is never
