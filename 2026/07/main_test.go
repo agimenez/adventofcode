@@ -27,14 +27,14 @@ func runTests(t *testing.T, solve func([]string) int, tests []testCase) {
 	}
 }
 
-func TestPart1(t *testing.T) {
-	runTests(t, solve1, []testCase{
-		{`test`, 0},
-	})
-}
-
-func TestPart2(t *testing.T) {
-	runTests(t, solve2, []testCase{
-		{`test`, 0},
-	})
-}
+// func TestPart1(t *testing.T) {
+// 	runTests(t, solve1, []testCase{
+// 		{`test`, 0},
+// 	})
+// }
+//
+// func TestPart2(t *testing.T) {
+// 	runTests(t, solve2, []testCase{
+// 		{`test`, 0},
+// 	})
+// }

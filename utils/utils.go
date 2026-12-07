@@ -147,6 +147,14 @@ func (p Point) Div(s int) Point {
 	return p
 }
 
+// Mul multiplies a vector by a scalar.
+func (p Point) Mul(s int) Point {
+	p.X *= s
+	p.Y *= s
+
+	return p
+}
+
 // ManhattanDistance returns |p.X - p2.X| + |p.Y - p2.Y|.
 func (p Point) ManhattanDistance(p2 Point) int {
 	return Abs(p.X-p2.X) + Abs(p.Y-p2.Y)
