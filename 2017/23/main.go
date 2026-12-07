@@ -92,18 +92,21 @@ func (c CPU) resolve(param string) int {
 	return ret
 }
 
-func (c *CPU) Run() int {
+func (c *CPU) Run(debug bool) int {
 	sends := 0
 	for {
 		if c.pc < 0 || c.pc >= len(c.prog) {
 			return sends
+		}
+		if debug {
+			c.r["a"] = 1
 		}
 
 		inst := c.prog[c.pc]
 		op := strings.Fields(inst)
 		params := op[1:]
 
-		dbg("[%d] %v", c.id, inst)
+		dbg("[%d] %v", c.pc, inst)
 
 		switch op[0] {
 		case "set":
@@ -127,17 +130,19 @@ func (c *CPU) Run() int {
 
 		c.opcounts[op[0]]++
 		c.pc++
+
+		for _, r := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+			dbg("| [%s] = %d", r, c.r[r])
+		}
 	}
 }
 
 func solve1(s []string) int {
 	res := 0
 
-	// Part 1 is very different form part2, so here it's only part2
-	// This actually deadlocks, so I guess we should be OK?
 	c := NewCPU(0)
 	c.Load(s)
-	c.Run()
+	c.Run(false)
 
 	res = c.opcounts["mul"]
 
@@ -148,6 +153,17 @@ func solve1(s []string) int {
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	// The algorithm just finds the number of not primes between two values initialised at the beginning
+	// of the program, in steps of 17
+	for i := 106700; i <= 123700; i += 17 {
+		for j := 2; j*j <= i; j++ {
+			if i%j == 0 {
+				res++
+				break
+			}
+		}
+
+	}
 
 	return res
 }
