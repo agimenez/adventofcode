@@ -97,7 +97,6 @@ func NewBackup() backup {
 func (b backup) Resolve(loc string) (Point, map[string][]string) {
 	dbg("Resolve %q", loc)
 	if v, ok := b.known[loc]; ok {
-		dbg("BLAH")
 		return v, nil
 	}
 
