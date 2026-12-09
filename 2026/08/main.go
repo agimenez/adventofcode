@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -14,7 +15,8 @@ import (
 )
 
 var (
-	debug bool
+	debug  bool
+	binary bool
 )
 
 func dbg(f string, v ...any) {
@@ -25,6 +27,7 @@ func dbg(f string, v ...any) {
 
 func init() {
 	flag.BoolVar(&debug, "debug", false, "enable debug")
+	flag.BoolVar(&binary, "binary", false, "part 2: find the step with binary search instead of the triangular root")
 }
 
 func main() {
@@ -106,12 +109,21 @@ func solve2(s []string) int {
 	pass.start += 100000000000000
 
 	var p strings.Builder
+	now := time.Now()
 	for pos := pass.start; pos < pass.start+pass.length; pos++ {
 		p.WriteRune(findInSeed(pass, pos))
 
 	}
+	dur1 := time.Since(now)
+	now = time.Now()
+	for pos := pass.start; pos < pass.start+pass.length; pos++ {
+		p.WriteRune(findInSeedBinary(pass, pos))
+
+	}
+	dur2 := time.Since(now)
 
 	fmt.Printf("Part 2: %q\n", p.String())
+	fmt.Printf("Triangular: %v\nBinary: %v\n", dur1, dur2)
 
 	return 0
 }
@@ -169,6 +181,37 @@ func findInSeed(pass pass, pos int) rune {
 
 		pos = psrc
 
+	}
+
+	dbg("| => Orig (psrc): %d (%c)", pos, pass.seed[pos-1])
+	return rune(pass.seed[pos-1])
+}
+
+// findInSeedBinary is findInSeed, but it finds the step with a binary search over N instead of
+// the triangular root, so it uses integers only.
+func findInSeedBinary(pass pass, pos int) rune {
+	T := func(n int) int {
+		return (n * (n + 1)) / 2
+	}
+
+	L := len(pass.seed)
+
+	for pos > L {
+		dbg("== POS: %d", pos)
+
+		// Smallest N with L + T(N) >= pos. The upper bound keeps T from overflowing.
+		nInt := sort.Search(3_000_000_000, func(n int) bool {
+			return L+T(n) >= pos
+		})
+		dbg("| => got N = %d", nInt)
+
+		k := pos - (L + T(nInt-1) + 1)
+		dbg("| => Offset (k=%d) ", k)
+
+		psrc := 2*nInt - 1 - k
+		dbg("| => psrc = %d", psrc)
+
+		pos = psrc
 	}
 
 	dbg("| => Orig (psrc): %d (%c)", pos, pass.seed[pos-1])
