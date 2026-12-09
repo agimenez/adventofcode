@@ -62,6 +62,9 @@ type Point struct {
 // P0 is the origin, (0,0).
 var P0 = Point{0, 0}
 
+// PointOp is an operation we apply to a [Point], returning a modified point
+type PointOp func(p Point) Point
+
 // NewPoint returns the point (x,y).
 func NewPoint(x, y int) Point {
 	return Point{

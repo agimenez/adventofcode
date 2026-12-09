@@ -83,7 +83,7 @@ func (g *Grid) SetRune(p Point, r rune) {
 	g.grid[p] = r
 }
 
-// GetRune returns the rune at p, or the zero rune if p was never set.
+// GetRune returns the rune at p, or the zero rune if p was never set or out of bounds.
 func (g *Grid) GetRune(p Point) rune {
 	return g.grid[p]
 }
@@ -142,4 +142,19 @@ func (g Grid) MapFunc(f func(r rune)) {
 	for _, v := range g.grid {
 		f(v)
 	}
+}
+
+// All returns an interator over point-rune pairs of g, row by row, column by column.
+func (g Grid) All() iter.Seq2[Point, rune] {
+	return func(yield func(p Point, r rune) bool) {
+		for y := 0; y < g.h; y++ {
+			for x := 0; x < g.w; x++ {
+				p := NewPoint(x, y)
+				if !yield(p, g.GetRune(p)) {
+					return
+				}
+			}
+		}
+	}
+
 }

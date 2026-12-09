@@ -34,6 +34,17 @@ func NewSetFromMapKeys[T comparable, V any](m map[T]V) Set[T] {
 	return s
 }
 
+// NewSetFromSlice returns a Set initialised with the elements in the slice [e]
+func NewSetFromSlice[T comparable, Slice ~[]T](e Slice) Set[T] {
+	s := NewSet[T]()
+
+	for _, el := range e {
+		s.Add(el)
+	}
+
+	return s
+}
+
 func (s Set[T]) Remove(v T) {
 	delete(s, v)
 }
