@@ -109,7 +109,6 @@ func (g Grid) String() string {
 		}
 		b.WriteRune('\n')
 	}
-	b.WriteRune('\n')
 
 	return b.String()
 

@@ -15,7 +15,8 @@ func (s Set[T]) Len() int {
 	return len(s)
 }
 
-// Add a new element of type T to the set. Returns true if the element was added, otherwise false.
+// Add a new element of type T to the set.
+// Returns true if the element was added, false if the element already existed in s.
 func (s Set[T]) Add(v T) bool {
 	l := len(s)
 
