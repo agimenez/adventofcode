@@ -53,23 +53,23 @@ func solve(lines []string) (int, int, time.Duration, time.Duration) {
 
 }
 
+var traces map[rune][]Point = map[rune][]Point{
+	'|': {P0.Up(), P0.Down()},
+	'-': {P0.Left(), P0.Right()},
+	'F': {P0.Down(), P0.Right()},
+	'7': {P0.Down(), P0.Left()},
+	'L': {P0.Up(), P0.Right()},
+	'J': {P0.Up(), P0.Left()},
+}
+
 func solve1(s []string) int {
 	res := 0
 
-	traces := map[rune][]Point{
-		'|': {P0.Up(), P0.Down()},
-		'-': {P0.Left(), P0.Right()},
-		'F': {P0.Down(), P0.Right()},
-		'7': {P0.Down(), P0.Left()},
-		'L': {P0.Up(), P0.Right()},
-		'J': {P0.Up(), P0.Left()},
-	}
 	g := NewGridFromStr(s)
 	dbg("%v", g)
-	dbg("%v", traces)
 	progress := true
 	for progress {
-		progress = placeTile(g, traces)
+		progress = placeTile(g, nil)
 
 	}
 
@@ -99,77 +99,25 @@ func printTimes(g Grid) int {
 	return res
 }
 
-func placeTile(g Grid, traces map[rune][]Point) bool {
+func placeTile(g Grid, forbiddenDirs map[Point]Set[Point]) bool {
 	progress := false
 	for p, r := range g.All() {
-		if r == '.' {
-			dbg("p = %v, r = %c", p, r)
-			// For each of the candidate trace, test all its neighbours for compatibility
-			validTraces := []rune{}
-			for trace, conns := range traces {
-				// All the connection sets should be true
-				valid := true
-				for _, connDir := range conns {
-					dest := p.Sum(connDir)
-
-					// If one of the directions goes out of bounds, then this trace is not valid
-					if g.OutOfBounds(dest) {
-						valid = false
-						break
-
-					}
-
-					neighbourTile := g.GetRune(dest)
-					if neighbourTile == '#' {
-						valid = false
-						break
-					}
-
-					// We are now checking neigbours with actual tiles (good or damaged)
-					// Damaged ones ('.') act as free variables, so they are always valid
-					if neighbourTile == '.' {
-						continue
-					}
-
-					dbg("Found candidate neighbour at %v: %c", dest, neighbourTile)
-
-					// Now check if the neighbour connects back in the oppossite direction
-					if !slices.Contains(traces[neighbourTile], connDir.Neg()) {
-						valid = false
-						break
-					}
-
-				}
-
-				// Reject a neighbour that is not connected, but has a connection pointing towards
-				// it. For example:
-				// F.7# -> This rejects cass like FF7
-				for n := range g.AdjacentPoints(p, false) {
-					dir := n.Sub(p) // get direction
-					// We have already considered those, so skip
-					if slices.Contains(conns, dir) {
-						continue
-					}
-
-					neighbourTile := g.GetRune(n)
-					if slices.Contains(traces[neighbourTile], dir.Neg()) {
-						valid = false
-						break
-					}
-
-				}
-
-				if valid {
-					validTraces = append(validTraces, trace)
-				}
+		if r != '.' {
+			continue
+		}
+		// For each of the candidate trace, test all its neighbours for compatibility
+		validTraces := []rune{}
+		for trace := range traces {
+			// All the connection sets should be true
+			if fits(g, p, trace, forbiddenDirs) {
+				validTraces = append(validTraces, trace)
 			}
+		}
 
-			// Exactly 1 match: that's the right one to add
-			if len(validTraces) == 1 {
-				g.SetRune(p, validTraces[0])
-				progress = true
-			}
-
+		// Exactly 1 match: that's the right one to add
+		if len(validTraces) == 1 {
+			g.SetRune(p, validTraces[0])
+			progress = true
 		}
 
 	}
@@ -177,9 +125,151 @@ func placeTile(g Grid, traces map[rune][]Point) bool {
 	return progress
 }
 
+var dirs4 = []Point{P0.Up(), P0.Right(), P0.Down(), P0.Left()}
+
+func fits(g Grid, p Point, trace rune, forbiddenDirs map[Point]Set[Point]) bool {
+	conns := traces[trace]
+	for _, dir := range dirs4 {
+		// This candidate shape is trying to connect into this direction
+		connects := slices.Contains(conns, dir)
+		if connects && forbiddenDirs[p].Contains(dir) {
+			return false
+		}
+
+		n := g.GetRune(p.Sum(dir))
+		switch n {
+		case '.': // Undecided, so it can fit
+		case '#', 0: // obstacle/offgrid
+			if connects {
+				return false
+			}
+
+		default: // Any other existing tile
+			if connects != slices.Contains(traces[n], dir.Neg()) {
+				return false
+			}
+
+		}
+
+	}
+
+	return true
+}
+
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	g := NewGridFromStr(s)
+	dbg("%v", g)
+
+	forbiddenDirs := map[Point]Set[Point]{}
+
+	forbid := func(p, dir Point) {
+		if forbiddenDirs[p] == nil {
+			forbiddenDirs[p] = NewSet[Point]()
+		}
+
+		forbiddenDirs[p].Add(dir)
+	}
+
+	prevDamaged := 0
+	for {
+		damaged := fillAllPossibleTiles(g, forbiddenDirs)
+		if damaged == prevDamaged {
+			break
+		}
+		prevDamaged = damaged
+
+		// Once filled all possible tiles like in part 1:
+		// - Walk every chain of known traces, finding the two damaged tiles at the ends
+		// - If those two tiles are next to each other, they can't connect to each other
+		visited := NewSet[Point]()
+		for p, r := range g.All() {
+			if _, ok := visited[p]; ok {
+				continue
+			}
+
+			// Functioning trace
+			if _, ok := traces[r]; !ok {
+				continue
+			}
+
+			ends := walk(g, p, visited)
+			dbg("Ends found: %v", ends)
+			if len(ends) != 2 || ends[0] == ends[1] {
+				continue
+			}
+
+			// They are next to each other, closing a loop
+			// At this stage closing a loop means closing a subset of the path; otherwise we'd have
+			// found this case (where asingle tile can connect two adjacent) in the
+			// fillAllPossibleTiles call.
+			dir := ends[1].Sub(ends[0])
+			if dir.ManhattanDistance(P0) != 1 {
+				continue
+			}
+
+			forbid(ends[0], dir)
+			forbid(ends[1], dir.Neg())
+
+		}
+
+	}
+	dbg("%v", g)
+	res = printTimes(g)
 
 	return res
+}
+
+// BFS to walk a chain until a damaged tile id reached
+func walk(g Grid, start Point, seen Set[Point]) []Point {
+	res := []Point{}
+
+	queue := []Point{start}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+
+		r := g.GetRune(cur)
+		if r == '.' {
+			res = append(res, cur)
+			continue
+		}
+
+		// Functioning trace
+		dirs, ok := traces[r]
+		if !ok {
+			continue
+		}
+
+		// This tile has been already processed
+		if !seen.Add(cur) {
+			continue
+		}
+
+		// Now add this traces' next tiles. We can add both directions since the "seen" set will
+		// take care of repetitions. This we we don't need to track "where we came from"
+		for _, dir := range dirs {
+			queue = append(queue, cur.Sum(dir))
+		}
+
+	}
+
+	return res
+}
+
+func fillAllPossibleTiles(g Grid, forbiddenDirs map[Point]Set[Point]) int {
+	progress := true
+	for progress {
+		progress = placeTile(g, forbiddenDirs)
+	}
+
+	damaged := 0
+	g.MapFunc(func(r rune) {
+		if r == '.' {
+			damaged++
+		}
+	})
+
+	return damaged
 }
