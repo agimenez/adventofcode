@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"flag"
 	"fmt"
 	"log"
@@ -132,6 +131,32 @@ func bfs(g Grid, robot Point, shelter rune) int {
 	return -1
 }
 
+// Better heuristic: actual distance to the closest shelter
+func shelterDists(g Grid, start []Point) map[Point]int {
+	queue := slices.Clone(start)
+	dist := map[Point]int{}
+	for _, s := range start {
+		dist[s] = 0
+	}
+
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+
+		for n := range g.AdjacentPoints(cur, false) {
+			if _, ok := dist[n]; ok || g.GetRune(n) == '#' {
+				continue
+			}
+
+			dist[n] = dist[cur] + 1
+			queue = append(queue, n)
+		}
+
+	}
+
+	return dist
+}
+
 func solve2(s []string) int {
 	res := 1
 
@@ -160,7 +185,8 @@ func solve2(s []string) int {
 				return r
 
 			})
-			moves := getBroadcastMoves(maze, robots, shelters)
+			dists := shelterDists(maze, shelters)
+			moves := getBroadcastMoves(maze, robots, shelters, dists)
 			dbg("Found %d moves", moves)
 			start = i + 1
 
@@ -206,10 +232,10 @@ var broadcastLess = func(a, b BroadcastState) bool {
 
 var dirs4 = []Point{P0.Up(), P0.Right(), P0.Down(), P0.Left()}
 
-func getBroadcastMoves(maze Grid, robots []Point, shelters []Point) int {
+func getBroadcastMoves(maze Grid, robots []Point, shelters []Point, dists map[Point]int) int {
 	queue := NewPriorityQueue(broadcastLess)
 	start := NewStateKey(robots)
-	queue.Push(BroadcastState{start, 0, estimateCost(maze, robots, shelters)})
+	queue.Push(BroadcastState{start, 0, estimateCost(robots, dists)})
 	best := map[StateKey]int{start: 0}
 	dbg("%v", best)
 
@@ -241,7 +267,7 @@ func getBroadcastMoves(maze Grid, robots []Point, shelters []Point) int {
 			bs := BroadcastState{
 				pos:      next,
 				steps:    cost,
-				priority: cost + estimateCost(maze, next.points(), shelters),
+				priority: cost + estimateCost(next.points(), dists),
 			}
 
 			queue.Push(bs)
@@ -252,17 +278,10 @@ func getBroadcastMoves(maze Grid, robots []Point, shelters []Point) int {
 	return -1
 }
 
-func estimateCost(g Grid, robots, shelters []Point) int {
+func estimateCost(robots []Point, dist map[Point]int) int {
 	res := 0
 	for _, r := range robots {
-		min := slices.MinFunc(shelters, func(a, b Point) int {
-			return cmp.Compare(
-				a.ManhattanDistance(r),
-				b.ManhattanDistance(r),
-			)
-
-		}).ManhattanDistance(r)
-		res = max(res, min)
+		res = max(res, dist[r])
 	}
 
 	return res
