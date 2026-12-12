@@ -1,10 +1,12 @@
 package main
 
 import (
+	"cmp"
 	"flag"
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"time"
 
 	. "github.com/agimenez/adventofcode/utils"
@@ -131,8 +133,161 @@ func bfs(g Grid, robot Point, shelter rune) int {
 }
 
 func solve2(s []string) int {
-	res := 0
+	res := 1
+
+	start := 0
 	dbg("========== PART 2 ===========")
+	for i := range s {
+		if s[i] == "" || i == len(s)-1 {
+			end := i
+			if i == len(s)-1 {
+				end = i + 1
+			}
+
+			region := s[start:end]
+
+			robots := []Point{}
+			shelters := []Point{}
+			maze := NewGridFromStrFunc(region, func(p Point, r rune) rune {
+				if r == '@' {
+					robots = append(robots, p)
+				}
+
+				if r == 'S' {
+					shelters = append(shelters, p)
+				}
+
+				return r
+
+			})
+			moves := getBroadcastMoves(maze, robots, shelters)
+			dbg("Found %d moves", moves)
+			start = i + 1
+
+			res *= moves
+
+		}
+
+	}
+	return res
+}
+
+// State for the broadcast is the position of all the robots, and a []Point can't be used in a map
+// (for tracking the visited), so transform the point slice into an array (which is comparable)
+type StateKey struct {
+	pos [16]Point
+	n   int
+}
+
+func NewStateKey(ps []Point) StateKey {
+	var k StateKey
+	if len(ps) > len(k.pos) {
+		panic(fmt.Sprintf("StateKey overflow (got %d, max: %d", len(ps), len(k.pos)))
+	}
+	copy(k.pos[:], ps)
+	k.n = len(ps)
+
+	return k
+}
+
+func (sk StateKey) points() []Point {
+	return sk.pos[:sk.n]
+}
+
+type BroadcastState struct {
+	pos      StateKey
+	steps    int
+	priority int
+}
+
+var broadcastLess = func(a, b BroadcastState) bool {
+	return a.priority < b.priority
+}
+
+var dirs4 = []Point{P0.Up(), P0.Right(), P0.Down(), P0.Left()}
+
+func getBroadcastMoves(maze Grid, robots []Point, shelters []Point) int {
+	queue := NewPriorityQueue(broadcastLess)
+	start := NewStateKey(robots)
+	queue.Push(BroadcastState{start, 0, estimateCost(maze, robots, shelters)})
+	best := map[StateKey]int{start: 0}
+	dbg("%v", best)
+
+	for queue.Len() > 0 {
+		cur := queue.Pop()
+
+		// Since our PriorityQueue implementation does not support the Update operation (indices are
+		// not tracked), then duplicate KeyStates can be pushed to the queue (with different
+		// priorities), so here we just discard the stale ones (with higher cost than the best we
+		// already have).
+		if cur.steps > best[cur.pos] {
+			continue
+		}
+
+		if allRobotsinShelters(maze, cur.pos) {
+			return cur.steps
+		}
+
+		for _, dir := range dirs4 {
+			next := MoveAll(maze, cur.pos, dir)
+			cost := cur.steps + 1
+
+			// no improvement, cost is already higher than recorded best
+			if v, ok := best[next]; ok && v <= cost {
+				continue
+			}
+
+			best[next] = cost
+			bs := BroadcastState{
+				pos:      next,
+				steps:    cost,
+				priority: cost + estimateCost(maze, next.points(), shelters),
+			}
+
+			queue.Push(bs)
+		}
+
+	}
+
+	return -1
+}
+
+func estimateCost(g Grid, robots, shelters []Point) int {
+	res := 0
+	for _, r := range robots {
+		min := slices.MinFunc(shelters, func(a, b Point) int {
+			return cmp.Compare(
+				a.ManhattanDistance(r),
+				b.ManhattanDistance(r),
+			)
+
+		}).ManhattanDistance(r)
+		res = max(res, min)
+	}
 
 	return res
+}
+
+func MoveAll(g Grid, sk StateKey, dir Point) StateKey {
+	robots := sk.points()
+	for i, r := range robots {
+		dst := r.Sum(dir)
+		if g.GetRune(dst) == '#' || g.OutOfBounds(dst) {
+			continue
+		}
+
+		robots[i] = dst
+	}
+
+	return NewStateKey(robots)
+}
+
+func allRobotsinShelters(g Grid, robots StateKey) bool {
+	for _, r := range robots.points() {
+		if g.GetRune(r) != 'S' {
+			return false
+		}
+	}
+
+	return true
 }
