@@ -10,6 +10,7 @@
 //   - Input parsing helpers such as [ToInt], [LinesToIntSlice] and
 //     [CSVToIntSlice].
 //   - A generic [Reduce].
+//   - A generic min-heap, [PriorityQueue], for Dijkstra and A* searches.
 //   - Iterators over combinations and permutations of a slice
 //     (see [Combinations] and [Permutations]).
 //   - Iterators that can pick the same element more than once:
