@@ -45,3 +45,82 @@ func TestRange_MergeContiguous(t *testing.T) {
 		})
 	}
 }
+
+func TestNewRangeFromInt(t *testing.T) {
+	tests := []struct {
+		a, b int
+		want string
+	}{
+		{1, 5, "1-5"},
+		{5, 1, "1-5"}, // order is normalised
+		{3, 3, "3-3"},
+		{-4, 2, "-4-2"},
+		{2, -4, "-4-2"},
+	}
+	for _, tt := range tests {
+		name := fmt.Sprintf("%d_%d", tt.a, tt.b)
+		t.Run(name, func(t *testing.T) {
+			if got := utils.NewRangeFromInt(tt.a, tt.b).String(); got != tt.want {
+				t.Errorf("NewRangeFromInt(%d, %d) = %v, want %v", tt.a, tt.b, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRange_Shift(t *testing.T) {
+	tests := []struct {
+		in     string
+		offset int
+		want   string
+	}{
+		{"1-5", 0, "1-5"},
+		{"1-5", 10, "11-15"},
+		{"1-5", -3, "-2-2"},
+		{"7-7", 2, "9-9"},
+		{"2385-2385", -359, "2026-2026"},
+	}
+	for _, tt := range tests {
+		name := fmt.Sprintf("%s_%d", tt.in, tt.offset)
+		t.Run(name, func(t *testing.T) {
+			r := utils.NewRange(tt.in)
+			got := r.Shift(tt.offset)
+			if got.String() != tt.want {
+				t.Errorf("Shift(%d) = %v, want %v", tt.offset, got, tt.want)
+			}
+			if got.NumValues() != r.NumValues() {
+				t.Errorf("Shift(%d) changed the size: %d, want %d", tt.offset, got.NumValues(), r.NumValues())
+			}
+		})
+	}
+}
+
+func TestRange_SubtractFrom(t *testing.T) {
+	tests := []struct {
+		in   string
+		n    int
+		want string
+	}{
+		{"1-5", 10, "5-9"}, // 10-5, 10-1: the ends swap
+		{"1-5", 0, "-5--1"},
+		{"7-7", 10, "3-3"},
+		{"2384-2385", 4769, "2384-2385"}, // symmetric around n/2
+		{"0-4", 4, "0-4"},
+	}
+	for _, tt := range tests {
+		name := fmt.Sprintf("%s_%d", tt.in, tt.n)
+		t.Run(name, func(t *testing.T) {
+			r := utils.NewRange(tt.in)
+			got := r.SubtractFrom(tt.n)
+			if got.String() != tt.want {
+				t.Errorf("SubtractFrom(%d) = %v, want %v", tt.n, got, tt.want)
+			}
+			if got.NumValues() != r.NumValues() {
+				t.Errorf("SubtractFrom(%d) changed the size: %d, want %d", tt.n, got.NumValues(), r.NumValues())
+			}
+			// n - (n - v) = v: applying it twice gives the original range back
+			if back := got.SubtractFrom(tt.n); back != r {
+				t.Errorf("SubtractFrom(%d) twice = %v, want %v", tt.n, back, r)
+			}
+		})
+	}
+}

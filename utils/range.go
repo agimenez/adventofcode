@@ -34,6 +34,33 @@ func NewRange(in string) Range {
 	return r
 }
 
+// NewRangeFromInt creates a new range comprising [a,b].
+// It will keep the right order
+func NewRangeFromInt(a, b int) Range {
+	var r Range
+
+	r.min = min(a, b)
+	r.max = max(a, b)
+
+	return r
+}
+
+// Shift returns a range shifted by the offset value.
+// [a, b] -> [a+offset, b+offset]
+func (r Range) Shift(offset int) Range {
+	return NewRangeFromInt(
+		r.min+offset,
+		r.max+offset,
+	)
+}
+
+// SubtractFrom subtracts the range from a value.
+// [a, b] -> [n-b, n-a]
+// Note that this causes the two ends to end up flipped
+func (r Range) SubtractFrom(n int) Range {
+	return NewRangeFromInt(n-r.max, n-r.min)
+}
+
 // String formats r as "min-max".
 func (r Range) String() string {
 	return fmt.Sprintf("%d-%d", r.min, r.max)
