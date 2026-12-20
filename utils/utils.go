@@ -62,6 +62,14 @@ type Point struct {
 // P0 is the origin, (0,0).
 var P0 = Point{0, 0}
 
+// Commonly used Point helpers
+var (
+	PUp    = P0.Up()
+	PRight = P0.Right()
+	PDown  = P0.Down()
+	PLeft  = P0.Left()
+)
+
 // PointOp is an operation we apply to a [Point], returning a modified point
 type PointOp func(p Point) Point
 
