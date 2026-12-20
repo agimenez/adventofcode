@@ -61,6 +61,26 @@ func (r Range) SubtractFrom(n int) Range {
 	return NewRangeFromInt(n-r.max, n-r.min)
 }
 
+// KeepBelowIncluding returns the bottom part of a range up to n.
+// Returns false if the ending range is empty (n < min)
+func (r Range) KeepBelowIncluding(n int) (Range, bool) {
+	if r.min > n {
+		return Range{}, false
+	}
+
+	return NewRangeFromInt(r.min, min(r.max, n)), true
+}
+
+// KeepAboveIncluding returns the top part of a range from n.
+// Returns false if the resulting range is empty (n > max)
+func (r Range) KeepAboveIncluding(n int) (Range, bool) {
+	if r.max < n {
+		return Range{}, false
+	}
+
+	return NewRangeFromInt(max(r.min, n), r.max), true
+}
+
 // String formats r as "min-max".
 func (r Range) String() string {
 	return fmt.Sprintf("%d-%d", r.min, r.max)

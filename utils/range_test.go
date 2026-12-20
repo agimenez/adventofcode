@@ -124,3 +124,68 @@ func TestRange_SubtractFrom(t *testing.T) {
 		})
 	}
 }
+
+// keepCase is shared by the KeepBelowIncluding and KeepAboveIncluding tests.
+// When ok is false the range is empty and want is not checked.
+type keepCase struct {
+	in   string
+	y    int
+	want string
+	ok   bool
+}
+
+func TestRange_KeepBelowIncluding(t *testing.T) {
+	tests := []keepCase{
+		{"1-5", 10, "1-5", true}, // y above the range: all of it
+		{"1-5", 5, "1-5", true},  // y on max: included
+		{"1-5", 3, "1-3", true},  // y inside: cut the top
+		{"1-5", 1, "1-1", true},  // y on min: one value left
+		{"1-5", 0, "", false},    // y below the range: empty
+		{"7-7", 7, "7-7", true},
+		{"7-7", 6, "", false},
+		{"0-4", -2, "", false},
+		// From the 2026/11 example, line 8 skipped: `acc > 2380` fails up to 2380
+		{"2380-2381", 2380, "2380-2380", true},
+		{"2384-2385", 2380, "", false},
+	}
+	for _, tt := range tests {
+		name := fmt.Sprintf("%s_%d", tt.in, tt.y)
+		t.Run(name, func(t *testing.T) {
+			got, ok := utils.NewRange(tt.in).KeepBelowIncluding(tt.y)
+			if ok != tt.ok {
+				t.Fatalf("KeepBelowIncluding(%d) ok = %v, want %v (range %v)", tt.y, ok, tt.ok, got)
+			}
+			if ok && got.String() != tt.want {
+				t.Errorf("KeepBelowIncluding(%d) = %v, want %v", tt.y, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRange_KeepAboveIncluding(t *testing.T) {
+	tests := []keepCase{
+		{"1-5", 0, "1-5", true}, // y below the range: all of it
+		{"1-5", 1, "1-5", true}, // y on min: included
+		{"1-5", 3, "3-5", true}, // y inside: cut the bottom
+		{"1-5", 5, "5-5", true}, // y on max: one value left
+		{"1-5", 6, "", false},   // y above the range: empty
+		{"7-7", 7, "7-7", true},
+		{"7-7", 8, "", false},
+		{"0-4", -2, "0-4", true},
+		// From the 2026/11 example, line 8 ran: `acc > 2380` holds from 2381 up
+		{"2379-2380", 2381, "", false},
+		{"2383-2384", 2381, "2383-2384", true},
+	}
+	for _, tt := range tests {
+		name := fmt.Sprintf("%s_%d", tt.in, tt.y)
+		t.Run(name, func(t *testing.T) {
+			got, ok := utils.NewRange(tt.in).KeepAboveIncluding(tt.y)
+			if ok != tt.ok {
+				t.Fatalf("KeepAboveIncluding(%d) ok = %v, want %v (range %v)", tt.y, ok, tt.ok, got)
+			}
+			if ok && got.String() != tt.want {
+				t.Errorf("KeepAboveIncluding(%d) = %v, want %v", tt.y, got, tt.want)
+			}
+		})
+	}
+}
