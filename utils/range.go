@@ -3,6 +3,7 @@ package utils
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -163,4 +164,27 @@ func (r Range) All(yield func(int, bool) bool) {
 			return
 		}
 	}
+}
+
+// MergeRanges returns the ranges in rs sorted by their first value, with
+// overlapping or touching ranges joined into one. For example, 5-6, 1-2 and
+// 3-4 give 1-6, and 1-5 and 3-8 give 1-8.
+//
+// rs is not modified. An empty or nil rs gives an empty, non-nil slice.
+func MergeRanges(rs []Range) []Range {
+	sorted := slices.Clone(rs)
+	slices.SortFunc(sorted, Range.Cmp)
+
+	res := make([]Range, 0, len(sorted))
+	for _, r := range sorted {
+		if n := len(res); n > 0 {
+			if merged, ok := res[n-1].MergeContiguous(r); ok {
+				res[n-1] = merged
+				continue
+			}
+		}
+		res = append(res, r)
+	}
+
+	return res
 }

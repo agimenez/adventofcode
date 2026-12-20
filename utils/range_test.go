@@ -2,6 +2,8 @@ package utils_test
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/agimenez/adventofcode/utils"
@@ -185,6 +187,50 @@ func TestRange_KeepAboveIncluding(t *testing.T) {
 			}
 			if ok && got.String() != tt.want {
 				t.Errorf("KeepAboveIncluding(%d) = %v, want %v", tt.y, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMergeRanges(t *testing.T) {
+	r := utils.NewRangeFromInt
+	tests := []struct {
+		name string
+		in   []utils.Range
+		want string
+	}{
+		{"nil", nil, ""},
+		{"empty", []utils.Range{}, ""},
+		{"one", []utils.Range{r(3, 7)}, "3-7"},
+		{"touching", []utils.Range{r(1, 2), r(3, 4)}, "1-4"},
+		{"overlapping", []utils.Range{r(1, 5), r(3, 8)}, "1-8"},
+		{"contained", []utils.Range{r(1, 10), r(3, 4)}, "1-10"},
+		{"same", []utils.Range{r(2, 2), r(2, 2)}, "2-2"},
+		{"gap", []utils.Range{r(1, 2), r(4, 5)}, "1-2 4-5"},
+		{"unsorted", []utils.Range{r(5, 6), r(1, 2), r(3, 4)}, "1-6"},
+		{"chain into one", []utils.Range{r(1, 3), r(2, 6), r(7, 7), r(8, 9)}, "1-9"},
+		{"mixed", []utils.Range{r(10, 12), r(-5, 9), r(20, 25), r(13, 13), r(30, 30)}, "-5-13 20-25 30-30"},
+		// From 2026/11 example, before line 5: 1553-1554 and 1555-1556 touch
+		{"aoc", []utils.Range{r(1561, 1562), r(1553, 1554), r(1544, 1544), r(1555, 1556)}, "1544-1544 1553-1556 1561-1562"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := slices.Clone(tt.in)
+
+			got := utils.MergeRanges(tt.in)
+
+			if got == nil {
+				t.Fatal("MergeRanges() = nil, want a non-nil slice")
+			}
+			parts := []string{}
+			for _, g := range got {
+				parts = append(parts, g.String())
+			}
+			if s := strings.Join(parts, " "); s != tt.want {
+				t.Errorf("MergeRanges(%v) = %q, want %q", tt.in, s, tt.want)
+			}
+			if !slices.Equal(in, tt.in) {
+				t.Errorf("MergeRanges changed its input: %v, was %v", tt.in, in)
 			}
 		})
 	}
