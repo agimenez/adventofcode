@@ -157,3 +157,46 @@ func (g Grid) All() iter.Seq2[Point, rune] {
 	}
 
 }
+
+// Transform returns a copy of g turned or mirrored by f, which should be one
+// of [Orientations]. g is not changed.
+//
+// The functions in Orientations turn points around the origin (0,0), but a
+// grid has to turn around its center to land on itself. So each cell is moved
+// to coordinates relative to the center, transformed with f, and moved back.
+//
+// For an n×n grid with cells 0 to n-1, the center is at (n-1)/2, which is
+// half a cell off when n is even. To stay with integers, the distance from
+// the center is doubled:
+//
+//	u = 2x - (n-1)    (for n = 4: x = 0 1 2 3 gives u = -3 -1 1 3)
+//
+// The values of u are integers and symmetric around 0 for any n, so every
+// orientation maps the grid onto itself. After f, x = (u + n-1) / 2 brings
+// the cell back to 0..n-1. The division is always exact.
+func (g Grid) Transform(f func(Point) Point) Grid {
+	g2 := NewGrid(g.Width(), g.Height())
+
+	toCentered := func(p Point) Point {
+		return Point{
+			X: 2*p.X - (g.Width() - 1),
+			Y: 2*p.Y - (g.Height() - 1),
+		}
+	}
+
+	fromCentered := func(p Point) Point {
+		return Point{
+			X: (p.X + g.Width() - 1) / 2,
+			Y: (p.Y + g.Height() - 1) / 2,
+		}
+	}
+
+	for p, c := range g.All() {
+		dest := toCentered(p)
+		dest = f(dest)
+		dest = fromCentered(dest)
+		g2.SetRune(dest, c)
+	}
+
+	return g2
+}

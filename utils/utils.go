@@ -209,6 +209,8 @@ func (p Point) Transpose() Point {
 //	5 (-x,  y) mirror left-right
 //	6 (-y, -x) mirror across the / diagonal
 //	7 ( x, -y) mirror top-bottom
+//
+// The number in the table is the index in Orientations.
 var Orientations = [8]func(Point) Point{
 	func(p Point) Point { return p },
 	Point.Rotate90CW,
