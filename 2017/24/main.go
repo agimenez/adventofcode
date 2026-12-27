@@ -78,7 +78,7 @@ func (c component) String() string {
 	return fmt.Sprintf("%d/%d", c.ports[0], c.ports[1])
 }
 
-// BestBridges get the strongest bridge that are buildable from port.
+// BestBridge get the strongest bridge that are buildable from port.
 func BestBridge(inv []component, seen Set[int], port int) int {
 	best := 0
 
@@ -95,6 +95,40 @@ func BestBridge(inv []component, seen Set[int], port int) int {
 	}
 
 	return best
+
+}
+
+// BestLongestBridge get the length and strength of the longest and strongest bridge that are
+// buildable from port.
+func BestLongestBridge(inv []component, seen Set[int], port int) (int, int) {
+	best := 0
+	longest := 0
+
+	for i, c := range CompatibleComponents(inv, port) {
+		dbg("|=> Checking Compatible with port %d: %v", port, c)
+		if seen.Contains(i) {
+			continue
+		}
+
+		seen.Add(i)
+		l, s := BestLongestBridge(inv, seen, c.ports[1])
+		seen.Remove(i)
+
+		l++
+		s += c.strength
+
+		if l > longest {
+			// If we get a longer bridge, then the strength becomes that of the longest bridge
+			// (could be lower than the previous "best")
+			best = s
+			longest = l
+		} else if l == longest {
+			// Same length: then strongest bridge wins
+			best = max(best, s)
+		}
+	}
+
+	return longest, best
 
 }
 
@@ -144,6 +178,18 @@ func (c component) Flip() component {
 func solve2(s []string) int {
 	res := 0
 	dbg("========== PART 2 ===========")
+	inventory := []component{}
+
+	for _, l := range s {
+		ports := strings.Split(l, "/")
+		p1 := ToInt(ports[0])
+		p2 := ToInt(ports[1])
+		p := component{ports: [2]int{p1, p2}, strength: p1 + p2}
+
+		inventory = append(inventory, p)
+	}
+
+	_, res = BestLongestBridge(inventory, NewSet[int](), 0)
 
 	return res
 }
