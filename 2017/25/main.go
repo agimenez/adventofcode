@@ -4,8 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"maps"
 	"os"
+	"slices"
 	"time"
 
 	. "github.com/agimenez/adventofcode/utils"
@@ -76,16 +76,66 @@ type machine struct {
 func (m machine) Run() int {
 	m.tape = map[int]int{}
 
+	tape := NewTape()
+
+	// res := 0
 	for cursor := 0; m.steps > 0; m.steps-- {
-		v := m.tape[cursor]
+		v := tape.Get(cursor)
 		rule := m.rules[m.state][v]
 
-		m.tape[cursor] = rule.val
+		tape.Set(cursor, rule.val)
 		cursor += rule.offset
 		m.state = rule.next
 	}
 
-	return ReduceCollect(maps.Values(m.tape), 0, ReduceSum)
+	return Reduce(tape.Values(), 0, ReduceSum)
+	// return res
+}
+
+type tape struct {
+	left  []int
+	right []int
+}
+
+func NewTape() tape {
+	return tape{
+		left:  make([]int, 0),
+		right: make([]int, 0),
+	}
+}
+
+// Order doesn't matter, just want the values
+func (t tape) Values() []int {
+	return slices.Concat(t.left, t.right)
+}
+
+func (t tape) Get(pos int) int {
+	s := t.right
+	if pos < 0 {
+		s = t.left
+		pos = -pos - 1
+	}
+
+	if pos >= len(s) {
+		return 0
+	}
+
+	return s[pos]
+}
+
+func (t *tape) Set(pos int, v int) {
+	s := &t.right
+	if pos < 0 {
+		s = &t.left
+		pos = -pos - 1
+	}
+
+	if pos >= len(*s) {
+		*s = append(*s, 0)
+	}
+
+	(*s)[pos] = v
+
 }
 
 type rule struct {
